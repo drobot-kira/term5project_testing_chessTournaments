@@ -1,0 +1,89 @@
+﻿@model List<Player>
+@{
+    ViewData["Title"] = "Учасники";
+    var search = ViewBag.Search as string;
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Учасники турнірів</h1>
+        <p class="subtitle">Загальний реєстр шахістів усіх шкільних турнірів</p>
+    </div>
+    <a asp-action="Create" id="btn-create-player" class="btn btn-primary">+ Зареєструвати учасника</a>
+</div>
+
+<div class="card">
+    <div class="toolbar">
+        <form asp-action="Index" method="get" id="player-search-form" class="inline-form">
+            <input type="text"
+                   id="player-search-input"
+                   name="search"
+                   value="@search"
+                   placeholder="Пошук за ПІБ учасника..." />
+            <button type="submit" id="player-search-btn" class="btn btn-primary btn-sm">Пошук</button>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a asp-action="Index" id="player-search-reset" class="btn btn-secondary btn-sm">Скинути</a>
+            }
+        </form>
+
+        <form asp-action="DeleteAll" method="post">
+            <button type="submit" id="btn-delete-all-players" class="btn btn-danger btn-sm">
+                Видалити всіх
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="players-table">
+            <thead>
+                <tr>
+                    <th>ПІБ</th>
+                    <th>Клас</th>
+                    <th>Розряд / звання</th>
+                    <th>Турнір</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="empty-cell" id="players-empty">Учасників не знайдено.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var p in Model)
+                    {
+                        <tr data-player-id="@p.Id">
+                            <td><strong>@p.FullName</strong></td>
+                            <td>@p.SchoolClass</td>
+                            <td>@(string.IsNullOrWhiteSpace(p.ChessTitle) ? "—" : p.ChessTitle)</td>
+                            <td>
+                                @if (p.Tournament != null)
+                                {
+                                    <a asp-controller="Tournaments" asp-action="Details" asp-route-id="@p.TournamentId"
+                                       class="btn btn-outline btn-sm">@p.Tournament.Name</a>
+                                }
+                                else
+                                {
+                                    <span>#@p.TournamentId</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a asp-action="Edit" asp-route-id="@p.Id"
+                                       class="btn btn-outline btn-sm btn-edit-player">Редагувати</a>
+                                    <form asp-action="Delete" asp-route-id="@p.Id" method="post">
+                                        <button type="submit" class="btn btn-danger btn-sm btn-delete-player">Видалити</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

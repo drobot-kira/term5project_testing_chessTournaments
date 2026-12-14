@@ -1,0 +1,74 @@
+﻿@model MatchFormViewModel
+@{
+    ViewData["Title"] = "Фіксація партії";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Зафіксувати партію</h1>
+        <p class="subtitle">Турнір: <strong>@Model.TournamentName</strong> (до @Model.MaxRounds турів)</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Create" method="post" id="match-form" novalidate>
+        <input type="hidden" name="TournamentId" value="@Model.TournamentId" />
+
+        <div class="form-group">
+            <label for="RoundNumber">Номер туру</label>
+            <input type="number" id="RoundNumber" name="RoundNumber" value="@Model.RoundNumber" />
+            <div class="form-hint">Від 1 до @Model.MaxRounds</div>
+        </div>
+
+        <div class="form-group">
+            <label for="WhitePlayerId">Гравець білими фігурами</label>
+            <select id="WhitePlayerId" name="WhitePlayerId">
+                <option value="0">-- Оберіть гравця білими --</option>
+                @foreach (var p in Model.Players)
+                {
+                    if (p.Value == Model.WhitePlayerId.ToString())
+                    {
+                        <option value="@p.Value" selected>@p.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@p.Value">@p.Text</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="BlackPlayerId">Гравець чорними фігурами</label>
+            <select id="BlackPlayerId" name="BlackPlayerId">
+                <option value="0">-- Оберіть гравця чорними --</option>
+                @foreach (var p in Model.Players)
+                {
+                    if (p.Value == Model.BlackPlayerId.ToString())
+                    {
+                        <option value="@p.Value" selected>@p.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@p.Value">@p.Text</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="Result">Результат партії</label>
+            <select id="Result" name="Result">
+                <option value="@((int)MatchResult.WhiteWin)" selected="@(Model.Result == MatchResult.WhiteWin)">Перемога білих (1 - 0)</option>
+                <option value="@((int)MatchResult.BlackWin)" selected="@(Model.Result == MatchResult.BlackWin)">Перемога чорних (0 - 1)</option>
+                <option value="@((int)MatchResult.Draw)" selected="@(Model.Result == MatchResult.Draw)">Нічия (0.5 - 0.5)</option>
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-match" class="btn btn-primary">Зберегти результат</button>
+            <a asp-controller="Tournaments" asp-action="Details" asp-route-id="@Model.TournamentId"
+               id="btn-cancel" class="btn btn-secondary">Назад до турніру</a>
+        </div>
+    </form>
+</div>

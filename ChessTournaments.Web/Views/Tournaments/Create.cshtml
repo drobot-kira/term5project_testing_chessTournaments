@@ -1,0 +1,49 @@
+﻿@model TournamentFormViewModel
+@{
+    ViewData["Title"] = "Новий турнір";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Створити турнір</h1>
+        <p class="subtitle">Вкажіть параметри та обмеження нового змагання</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Create" method="post" id="tournament-form" novalidate>
+        <div class="form-group">
+            <label for="Name">Назва турніру</label>
+            <input type="text" id="Name" name="Name" value="@Model.Name" placeholder="Наприклад: Весняний кубок школи" />
+        </div>
+
+        <div class="form-group">
+            <label for="Date">Дата проведення</label>
+            <input type="date" id="Date" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+        </div>
+
+        <div class="form-group">
+            <label for="ChiefArbiter">Головний суддя</label>
+            <input type="text" id="ChiefArbiter" name="ChiefArbiter" value="@Model.ChiefArbiter" placeholder="ПІБ судді (необов'язково)" />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="MaxPlayers">Макс. учасників</label>
+                <input type="number" id="MaxPlayers" name="MaxPlayers" value="@Model.MaxPlayers" />
+                <div class="form-hint">Допустимо від 2 до 64</div>
+            </div>
+
+            <div class="form-group">
+                <label for="MaxRounds">Кількість турів</label>
+                <input type="number" id="MaxRounds" name="MaxRounds" value="@Model.MaxRounds" />
+                <div class="form-hint">Допустимо від 1 до 15</div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-tournament" class="btn btn-primary">Створити турнір</button>
+            <a asp-action="Index" id="btn-cancel" class="btn btn-secondary">Скасувати</a>
+        </div>
+    </form>
+</div>

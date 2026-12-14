@@ -1,0 +1,213 @@
+﻿@using System.Globalization
+@model TournamentDetailsViewModel
+@{
+    ViewData["Title"] = Model.Tournament.Name;
+
+    string FormatResult(MatchResult result) => result switch
+    {
+        MatchResult.WhiteWin => "1 : 0 (Білі)",
+        MatchResult.BlackWin => "0 : 1 (Чорні)",
+        MatchResult.Draw => "0.5 : 0.5 (Нічия)",
+        _ => "—"
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="tournament-title">@Model.Tournament.Name</h1>
+        <p class="subtitle">Деталі турніру, рейтинг, учасники та зіграні партії</p>
+    </div>
+    <div class="actions-cell">
+        <a asp-controller="Players" asp-action="Create" asp-route-tournamentId="@Model.Tournament.Id"
+           id="btn-add-player" class="btn btn-primary">+ Додати учасника</a>
+        <a asp-controller="Matches" asp-action="Create" asp-route-tournamentId="@Model.Tournament.Id"
+           id="btn-record-match" class="btn btn-outline">+ Зафіксувати партію</a>
+        <a asp-action="Edit" asp-route-id="@Model.Tournament.Id"
+           id="btn-edit-tournament" class="btn btn-secondary">Редагувати</a>
+        <a asp-action="Index" id="btn-back-tournaments" class="btn btn-secondary">До списку</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-box">
+        <div class="stat-label">Дата проведення</div>
+        <div class="stat-value" id="stat-date">@Model.Tournament.Date.ToString("yyyy-MM-dd")</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Головний суддя</div>
+        <div class="stat-value" id="stat-arbiter">@(string.IsNullOrWhiteSpace(Model.Tournament.ChiefArbiter) ? "—" : Model.Tournament.ChiefArbiter)</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Учасники</div>
+        <div class="stat-value" id="stat-players">@Model.TotalPlayersCount / @Model.Tournament.MaxPlayers</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-label">Тури / Партії</div>
+        <div class="stat-value" id="stat-rounds">@Model.Tournament.MaxRounds тур. / @Model.Matches.Count парт.</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Турнірна таблиця</h2>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="standings-table">
+            <thead>
+                <tr>
+                    <th>Місце</th>
+                    <th>Учасник</th>
+                    <th>Клас</th>
+                    <th>Партії</th>
+                    <th>В</th>
+                    <th>Н</th>
+                    <th>П</th>
+                    <th>Очки</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Standings.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="empty-cell">Додайте учасників, щоб сформувати таблицю.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var s in Model.Standings)
+                    {
+                        <tr data-standing-player-id="@s.PlayerId">
+                            <td>
+                                <span class="badge @(s.Rank == 1 && s.Played > 0 ? "badge-gold" : "")">#@s.Rank</span>
+                            </td>
+                            <td><strong>@s.PlayerName</strong></td>
+                            <td>@s.SchoolClass</td>
+                            <td>@s.Played</td>
+                            <td>@s.Wins</td>
+                            <td>@s.Draws</td>
+                            <td>@s.Losses</td>
+                            <td>
+                                <span class="badge badge-points standing-points">
+                                    @s.Points.ToString("0.#", CultureInfo.InvariantCulture)
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Учасники турніру</h2>
+    </div>
+
+    <div class="toolbar">
+        <form asp-action="Details" asp-route-id="@Model.Tournament.Id" method="get" id="class-filter-form" class="inline-form">
+            <input type="text"
+                   id="school-class-filter"
+                   name="schoolClass"
+                   value="@Model.SchoolClassFilter"
+                   placeholder="Фільтр за класом (напр. 7-А або 7)" />
+            <button type="submit" id="btn-filter-class" class="btn btn-primary btn-sm">Фільтрувати</button>
+            @if (!string.IsNullOrWhiteSpace(Model.SchoolClassFilter))
+            {
+                <a asp-action="Details" asp-route-id="@Model.Tournament.Id"
+                   id="btn-reset-class" class="btn btn-secondary btn-sm">Показати всіх</a>
+            }
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="tournament-players-table">
+            <thead>
+                <tr>
+                    <th>ПІБ</th>
+                    <th>Клас</th>
+                    <th>Розряд / звання</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Players.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="empty-cell" id="tournament-players-empty">Учасників не знайдено.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var p in Model.Players)
+                    {
+                        <tr data-player-id="@p.Id">
+                            <td><strong>@p.FullName</strong></td>
+                            <td>@p.SchoolClass</td>
+                            <td>@(string.IsNullOrWhiteSpace(p.ChessTitle) ? "—" : p.ChessTitle)</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a asp-controller="Players" asp-action="Edit" asp-route-id="@p.Id"
+                                       class="btn btn-outline btn-sm btn-edit-player">Редагувати</a>
+                                    <form asp-controller="Players" asp-action="Delete" method="post">
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <input type="hidden" name="returnTournamentId" value="@Model.Tournament.Id" />
+                                        <button type="submit" class="btn btn-danger btn-sm btn-delete-player">Видалити</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>Зіграні партії</h2>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="tournament-matches-table">
+            <thead>
+                <tr>
+                    <th>Тур</th>
+                    <th>Білі</th>
+                    <th>Чорні</th>
+                    <th>Результат</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Matches.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="empty-cell" id="tournament-matches-empty">Партій ще не зафіксовано.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var m in Model.Matches)
+                    {
+                        <tr data-match-id="@m.Id">
+                            <td><span class="badge">Тур @m.RoundNumber</span></td>
+                            <td>@(m.WhitePlayer?.FullName ?? $"#{m.WhitePlayerId}")</td>
+                            <td>@(m.BlackPlayer?.FullName ?? $"#{m.BlackPlayerId}")</td>
+                            <td><strong>@FormatResult(m.Result)</strong></td>
+                            <td>
+                                <form asp-controller="Matches" asp-action="Delete" method="post">
+                                    <input type="hidden" name="id" value="@m.Id" />
+                                    <input type="hidden" name="tournamentId" value="@Model.Tournament.Id" />
+                                    <button type="submit" class="btn btn-danger btn-sm btn-delete-match">Видалити</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

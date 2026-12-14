@@ -1,0 +1,62 @@
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string ?? ViewBag.Error as string;
+}
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Шкільні шахові турніри</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a asp-controller="Tournaments" asp-action="Index" class="brand" id="brand-link">
+                <span class="brand-icon">&#9818;</span>
+                <span>ChessSchool MVC</span>
+            </a>
+
+            <nav class="nav-links" aria-label="Головна навігація">
+                <a asp-controller="Tournaments" asp-action="Index"
+                   id="nav-tournaments"
+                   class="nav-link @(currentController == "Tournaments" ? "active" : "")">
+                    Турніри
+                </a>
+                <a asp-controller="Players" asp-action="Index"
+                   id="nav-players"
+                   class="nav-link @(currentController == "Players" ? "active" : "")">
+                    Учасники
+                </a>
+                <a asp-controller="Tournaments" asp-action="Create"
+                   id="nav-new-tournament"
+                   class="nav-link">
+                    + Новий турнір
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        @if (!string.IsNullOrWhiteSpace(successMessage))
+        {
+            <div id="alert-success" class="alert alert-success" role="status">@successMessage</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div id="alert-error" class="alert alert-error" role="alert">@errorMessage</div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            Система обліку шкільних шахових турнірів &bull; ASP.NET Core MVC
+        </div>
+    </footer>
+</body>
+</html>

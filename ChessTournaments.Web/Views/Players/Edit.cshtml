@@ -1,0 +1,58 @@
+﻿@model PlayerFormViewModel
+@{
+    ViewData["Title"] = "Редагувати учасника";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Редагувати учасника #@Model.Id</h1>
+        <p class="subtitle">Зміна особистих даних або переведення в інший турнір</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" id="player-form" novalidate>
+        <input type="hidden" name="Id" value="@Model.Id" />
+
+        <div class="form-group">
+            <label for="FullName">ПІБ гравця</label>
+            <input type="text" id="FullName" name="FullName" value="@Model.FullName" />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="SchoolClass">Шкільний клас</label>
+                <input type="text" id="SchoolClass" name="SchoolClass" value="@Model.SchoolClass" />
+                <div class="form-hint">Клас від 1 до 11 + літера</div>
+            </div>
+
+            <div class="form-group">
+                <label for="ChessTitle">Шаховий розряд / звання</label>
+                <input type="text" id="ChessTitle" name="ChessTitle" value="@Model.ChessTitle" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="TournamentId">Турнір</label>
+            <select id="TournamentId" name="TournamentId">
+                <option value="0">-- Оберіть турнір --</option>
+                @foreach (var item in Model.Tournaments)
+                {
+                    if (item.Value == Model.TournamentId.ToString())
+                    {
+                        <option value="@item.Value" selected>@item.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-player" class="btn btn-primary">Зберегти зміни</button>
+            <a asp-action="Index" id="btn-cancel" class="btn btn-secondary">Скасувати</a>
+        </div>
+    </form>
+</div>

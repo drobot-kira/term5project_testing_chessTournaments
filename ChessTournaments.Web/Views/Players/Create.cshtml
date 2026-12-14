@@ -1,0 +1,56 @@
+﻿@model PlayerFormViewModel
+@{
+    ViewData["Title"] = "Реєстрація учасника";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Зареєструвати учасника</h1>
+        <p class="subtitle">Заповніть дані учня та оберіть турнір</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Create" method="post" id="player-form" novalidate>
+        <div class="form-group">
+            <label for="FullName">ПІБ гравця</label>
+            <input type="text" id="FullName" name="FullName" value="@Model.FullName" placeholder="Наприклад: Коваленко Іван" />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="SchoolClass">Шкільний клас</label>
+                <input type="text" id="SchoolClass" name="SchoolClass" value="@Model.SchoolClass" placeholder="Наприклад: 7-А або 10Б" />
+                <div class="form-hint">Клас від 1 до 11 + літера</div>
+            </div>
+
+            <div class="form-group">
+                <label for="ChessTitle">Шаховий розряд / звання</label>
+                <input type="text" id="ChessTitle" name="ChessTitle" value="@Model.ChessTitle" placeholder="Наприклад: 1 розряд, КМС" />
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="TournamentId">Турнір</label>
+            <select id="TournamentId" name="TournamentId">
+                <option value="0">-- Оберіть турнір --</option>
+                @foreach (var item in Model.Tournaments)
+                {
+                    if (item.Value == Model.TournamentId.ToString())
+                    {
+                        <option value="@item.Value" selected>@item.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-player" class="btn btn-primary">Зареєструвати</button>
+            <a asp-action="Index" id="btn-cancel" class="btn btn-secondary">Скасувати</a>
+        </div>
+    </form>
+</div>
