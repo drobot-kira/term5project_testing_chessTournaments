@@ -1,0 +1,38 @@
+﻿@model VenueFormViewModel
+@{
+    ViewData["Title"] = "Нова локація";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Додати локацію</h1>
+        <p class="subtitle">Вкажіть назву залу, номер кабінету та кількість шахових дощок</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Create" method="post" id="venue-form" novalidate>
+        <div class="form-group">
+            <label for="Name">Назва локації</label>
+            <input type="text" id="Name" name="Name" value="@Model.Name" placeholder="Наприклад: Актова зала" />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="RoomNumber">Номер кабінету / залу</label>
+                <input type="text" id="RoomNumber" name="RoomNumber" value="@Model.RoomNumber" placeholder="Наприклад: 204-А" />
+            </div>
+
+            <div class="form-group">
+                <label for="BoardsCount">Кількість дощок</label>
+                <input type="number" id="BoardsCount" name="BoardsCount" value="@Model.BoardsCount" />
+                <div class="form-hint">Від 1 до 32 (1 дошка = 2 учасники)</div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-venue" class="btn btn-primary">Створити локацію</button>
+            <a asp-action="Index" id="btn-cancel" class="btn btn-secondary">Скасувати</a>
+        </div>
+    </form>
+</div>

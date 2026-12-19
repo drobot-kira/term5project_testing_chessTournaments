@@ -1,4 +1,6 @@
-﻿namespace ChessTournaments.Web.ViewModels;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
+
+namespace ChessTournaments.Web.ViewModels;
 
 public class TournamentFormViewModel
 {
@@ -8,4 +10,7 @@ public class TournamentFormViewModel
     public string? ChiefArbiter { get; set; }
     public int MaxPlayers { get; set; } = 8;
     public int MaxRounds { get; set; } = 5;
+    public int? VenueId { get; set; }
+
+    public List<SelectListItem> Venues { get; set; } = new();
 }

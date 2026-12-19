@@ -132,17 +132,34 @@ public abstract class UiTestBase : IDisposable
         selectElement.SelectByValue(value);
     }
 
+    protected void CreateVenueViaUi(string name, string roomNumber, int boardsCount = 8)
+    {
+        GoTo("/Venues/Create");
+        SetInput(By.Id("Name"), name);
+        SetInput(By.Id("RoomNumber"), roomNumber);
+        SetInput(By.Id("BoardsCount"), boardsCount.ToString());
+
+        ClickAndWaitForReload(By.Id("btn-save-venue"));
+        WaitVisible(By.Id("alert-success"));
+        WaitVisible(By.Id("venues-table"));
+    }
+
     protected string CreateTournamentViaUi(
         string name,
         DateOnly? date = null,
         string arbiter = "Петренко О.І.",
         int maxPlayers = 8,
-        int maxRounds = 5)
+        int maxRounds = 5,
+        string? venueName = null)
     {
         GoTo("/Tournaments/Create");
         SetInput(By.Id("Name"), name);
         SetDateInput(By.Id("Date"), date ?? DateOnly.FromDateTime(DateTime.Today.AddDays(5)));
         SetInput(By.Id("ChiefArbiter"), arbiter);
+        if (!string.IsNullOrWhiteSpace(venueName))
+        {
+            SelectByPartialText(By.Id("VenueId"), venueName);
+        }
         SetInput(By.Id("MaxPlayers"), maxPlayers.ToString());
         SetInput(By.Id("MaxRounds"), maxRounds.ToString());
 

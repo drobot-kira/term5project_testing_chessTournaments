@@ -41,6 +41,7 @@
                     <th>Назва</th>
                     <th>Дата</th>
                     <th>Головний суддя</th>
+                    <th>Локація</th>
                     <th>Учасники</th>
                     <th>Партії</th>
                     <th>Дії</th>
@@ -50,7 +51,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="6" class="empty-cell" id="tournaments-empty">Турнірів не знайдено.</td>
+                        <td colspan="7" class="empty-cell" id="tournaments-empty">Турнірів не знайдено.</td>
                     </tr>
                 }
                 else
@@ -61,6 +62,7 @@
                             <td><strong>@t.Name</strong></td>
                             <td>@t.Date.ToString("yyyy-MM-dd")</td>
                             <td>@(string.IsNullOrWhiteSpace(t.ChiefArbiter) ? "—" : t.ChiefArbiter)</td>
+                            <td>@(t.Venue != null ? $"{t.Venue.Name} (каб. {t.Venue.RoomNumber})" : "—")</td>
                             <td>
                                 <span class="badge">@t.Players.Count / @t.MaxPlayers</span>
                             </td>

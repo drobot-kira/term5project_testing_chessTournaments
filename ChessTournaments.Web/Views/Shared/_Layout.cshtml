@@ -30,6 +30,11 @@
                    class="nav-link @(currentController == "Players" ? "active" : "")">
                     Учасники
                 </a>
+                <a asp-controller="Venues" asp-action="Index"
+                   id="nav-venues"
+                   class="nav-link @(currentController == "Venues" ? "active" : "")">
+                    Локації
+                </a>
                 <a asp-controller="Tournaments" asp-action="Create"
                    id="nav-new-tournament"
                    class="nav-link">

@@ -21,10 +21,12 @@ public class Program
             options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")
                               ?? "Data Source=chess_tournaments.db"));
 
+        builder.Services.AddScoped<IVenueRepository, VenueRepository>();
         builder.Services.AddScoped<ITournamentRepository, TournamentRepository>();
         builder.Services.AddScoped<IPlayerRepository, PlayerRepository>();
         builder.Services.AddScoped<IMatchRepository, MatchRepository>();
 
+        builder.Services.AddScoped<IVenueService, VenueService>();
         builder.Services.AddScoped<ITournamentService, TournamentService>();
         builder.Services.AddScoped<IPlayerService, PlayerService>();
         builder.Services.AddScoped<IMatchService, MatchService>();

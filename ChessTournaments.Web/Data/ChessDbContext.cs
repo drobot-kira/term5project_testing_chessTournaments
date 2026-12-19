@@ -9,6 +9,7 @@ public class ChessDbContext : DbContext
     {
     }
 
+    public DbSet<Venue> Venues => Set<Venue>();
     public DbSet<Tournament> Tournaments => Set<Tournament>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<ChessMatch> Matches => Set<ChessMatch>();
@@ -16,6 +17,12 @@ public class ChessDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<Tournament>()
+            .HasOne(t => t.Venue)
+            .WithMany(v => v.Tournaments)
+            .HasForeignKey(t => t.VenueId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Player>()
             .HasOne(p => p.Tournament)

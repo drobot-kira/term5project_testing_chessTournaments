@@ -223,4 +223,68 @@ public class ComplexUiTests : UiTestBase
         WaitDocumentReady();
         Assert.Equal("1 / 4", WaitVisible(By.Id("stat-players")).Text);
     }
+
+    [Fact]
+    public void VenueAssignment_EnforcesCapacityDateConflictAndDeleteProtection()
+    {
+        var suffix = UniqueSuffix();
+        var venueName = $"Малий зал {suffix}";
+        var tournamentDate = DateOnly.FromDateTime(DateTime.Today.AddDays(10));
+        var tournament1Name = $"Кубок Залу Перший {suffix}";
+        var tournament2Name = $"Кубок Залу Другий {suffix}";
+
+        CreateVenueViaUi(venueName, "205-А", boardsCount: 2);
+
+        GoTo("/Tournaments/Create");
+        SetInput(By.Id("Name"), tournament1Name);
+        SetDateInput(By.Id("Date"), tournamentDate);
+        SetInput(By.Id("ChiefArbiter"), "Сидоренко П.В.");
+        SelectByPartialText(By.Id("VenueId"), venueName);
+        SetInput(By.Id("MaxPlayers"), "6");
+        SetInput(By.Id("MaxRounds"), "3");
+        ClickAndWaitForReload(By.Id("btn-save-tournament"));
+
+        Assert.Contains("вміщує максимум 4", WaitVisible(By.Id("alert-error")).Text);
+
+        SetInput(By.Id("MaxPlayers"), "4");
+        ClickAndWaitForReload(By.Id("btn-save-tournament"));
+
+        WaitUrlContains("/Tournaments/Details/");
+        Assert.Contains(venueName, WaitVisible(By.Id("stat-venue")).Text);
+
+        GoTo("/Tournaments/Create");
+        SetInput(By.Id("Name"), tournament2Name);
+        SetDateInput(By.Id("Date"), tournamentDate);
+        SelectByPartialText(By.Id("VenueId"), venueName);
+        SetInput(By.Id("MaxPlayers"), "4");
+        SetInput(By.Id("MaxRounds"), "3");
+        ClickAndWaitForReload(By.Id("btn-save-tournament"));
+
+        Assert.Contains("вже зайнята", WaitVisible(By.Id("alert-error")).Text);
+
+        ClickAndWaitForReload(By.Id("nav-venues"));
+        WaitVisible(By.Id("venues-table"));
+        var venueRow = Driver.FindElements(By.CssSelector("#venues-table tbody tr"))
+            .Single(r => r.Text.Contains(venueName));
+        ClickAndWaitForReload(venueRow.FindElement(By.CssSelector(".btn-delete-venue")));
+
+        Assert.Contains("прив'язані турніри", WaitVisible(By.Id("alert-error")).Text);
+
+        ClickAndWaitForReload(By.Id("nav-tournaments"));
+        WaitVisible(By.Id("tournaments-table"));
+        var tournamentRow = Driver.FindElements(By.CssSelector("#tournaments-table tbody tr"))
+            .Single(r => r.Text.Contains(tournament1Name));
+        ClickAndWaitForReload(tournamentRow.FindElement(By.CssSelector(".btn-delete")));
+
+        Assert.Contains("видалено", WaitVisible(By.Id("alert-success")).Text);
+
+        ClickAndWaitForReload(By.Id("nav-venues"));
+        WaitVisible(By.Id("venues-table"));
+        venueRow = Driver.FindElements(By.CssSelector("#venues-table tbody tr"))
+            .Single(r => r.Text.Contains(venueName));
+        ClickAndWaitForReload(venueRow.FindElement(By.CssSelector(".btn-delete-venue")));
+
+        Assert.Contains("Локацію видалено", WaitVisible(By.Id("alert-success")).Text);
+        Assert.DoesNotContain(venueName, WaitVisible(By.Id("venues-table")).Text);
+    }
 }

@@ -1,0 +1,40 @@
+﻿@model VenueFormViewModel
+@{
+    ViewData["Title"] = "Редагувати локацію";
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Редагувати локацію #@Model.Id</h1>
+        <p class="subtitle">Оновіть назву, кабінет або кількість шахових дощок</p>
+    </div>
+</div>
+
+<div class="card card-narrow">
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" id="venue-form" novalidate>
+        <input type="hidden" name="Id" value="@Model.Id" />
+
+        <div class="form-group">
+            <label for="Name">Назва локації</label>
+            <input type="text" id="Name" name="Name" value="@Model.Name" />
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="RoomNumber">Номер кабінету / залу</label>
+                <input type="text" id="RoomNumber" name="RoomNumber" value="@Model.RoomNumber" />
+            </div>
+
+            <div class="form-group">
+                <label for="BoardsCount">Кількість дощок</label>
+                <input type="number" id="BoardsCount" name="BoardsCount" value="@Model.BoardsCount" />
+                <div class="form-hint">Від 1 до 32 (1 дошка = 2 учасники)</div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" id="btn-save-venue" class="btn btn-primary">Зберегти зміни</button>
+            <a asp-action="Index" id="btn-cancel" class="btn btn-secondary">Скасувати</a>
+        </div>
+    </form>
+</div>

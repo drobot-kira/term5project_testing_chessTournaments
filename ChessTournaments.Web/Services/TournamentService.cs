@@ -14,15 +14,18 @@ public class TournamentService : ITournamentService
 
     private readonly ITournamentRepository _tournamentRepository;
     private readonly IPlayerRepository _playerRepository;
+    private readonly IVenueRepository _venueRepository;
     private readonly TournamentSettings _settings;
 
     public TournamentService(
         ITournamentRepository tournamentRepository,
         IPlayerRepository playerRepository,
+        IVenueRepository venueRepository,
         IOptions<TournamentSettings> options)
     {
         _tournamentRepository = tournamentRepository;
         _playerRepository = playerRepository;
+        _venueRepository = venueRepository;
         _settings = options.Value;
     }
 
@@ -39,6 +42,13 @@ public class TournamentService : ITournamentService
         var validationError = ValidateTournament(tournament);
         if (validationError != null)
             return ServiceResult<Tournament>.Fail(validationError);
+
+        var venueError = await ValidateVenueAssignmentAsync(
+            tournament.VenueId,
+            tournament.Date,
+            tournament.MaxPlayers);
+        if (venueError != null)
+            return ServiceResult<Tournament>.Fail(venueError);
 
         tournament.Name = tournament.Name.Trim();
         tournament.ChiefArbiter = string.IsNullOrWhiteSpace(tournament.ChiefArbiter)
@@ -66,6 +76,14 @@ public class TournamentService : ITournamentService
                 $"Неможливо встановити ліміт {tournament.MaxPlayers}, оскільки вже зареєстровано {registeredPlayers} учасників.");
         }
 
+        var venueError = await ValidateVenueAssignmentAsync(
+            tournament.VenueId,
+            tournament.Date,
+            tournament.MaxPlayers,
+            excludeTournamentId: existing.Id);
+        if (venueError != null)
+            return ServiceResult.Fail(venueError);
+
         existing.Name = tournament.Name.Trim();
         existing.Date = tournament.Date;
         existing.ChiefArbiter = string.IsNullOrWhiteSpace(tournament.ChiefArbiter)
@@ -73,6 +91,7 @@ public class TournamentService : ITournamentService
             : tournament.ChiefArbiter.Trim();
         existing.MaxPlayers = tournament.MaxPlayers;
         existing.MaxRounds = tournament.MaxRounds;
+        existing.VenueId = tournament.VenueId;
 
         await _tournamentRepository.UpdateAsync(existing);
         return ServiceResult.Ok();
@@ -108,6 +127,33 @@ public class TournamentService : ITournamentService
         return players
             .Where(p => MatchesSchoolClass(p.SchoolClass, normalizedFilter, isGradeOnly))
             .ToList();
+    }
+
+    private async Task<string?> ValidateVenueAssignmentAsync(
+        int? venueId,
+        DateOnly date,
+        int maxPlayers,
+        int? excludeTournamentId = null)
+    {
+        if (!venueId.HasValue)
+            return null;
+
+        var venue = await _venueRepository.GetByIdAsync(venueId.Value);
+        if (venue == null)
+            return "Обрану локацію не знайдено.";
+
+        var maxCapacity = venue.BoardsCount * 2;
+        if (maxPlayers > maxCapacity)
+        {
+            return $"Локація '{venue.Name}' вміщує максимум {maxCapacity} учасників ({venue.BoardsCount} дощок), а в турнірі задано {maxPlayers}.";
+        }
+
+        if (await _tournamentRepository.ExistsAtVenueOnDateAsync(venueId.Value, date, excludeTournamentId))
+        {
+            return $"Локація '{venue.Name}' вже зайнята іншим турніром на дату {date:yyyy-MM-dd}.";
+        }
+
+        return null;
     }
 
     private static string? ValidateTournament(Tournament tournament)

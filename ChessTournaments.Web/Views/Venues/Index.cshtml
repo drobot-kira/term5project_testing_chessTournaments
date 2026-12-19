@@ -1,0 +1,81 @@
+﻿@model List<Venue>
+@{
+    ViewData["Title"] = "Локації";
+    var search = ViewBag.Search as string;
+}
+
+<div class="page-header">
+    <div>
+        <h1 id="page-title">Шахові локації та зали</h1>
+        <p class="subtitle">Управління кабінетами, кількістю шахових дощок та їх місткістю</p>
+    </div>
+    <a asp-action="Create" id="btn-create-venue" class="btn btn-primary">+ Додати локацію</a>
+</div>
+
+<div class="card">
+    <div class="toolbar">
+        <form asp-action="Index" method="get" id="venue-search-form" class="inline-form">
+            <input type="text"
+                   id="venue-search-input"
+                   name="search"
+                   value="@search"
+                   placeholder="Пошук за назвою або кабінетом..." />
+            <button type="submit" id="venue-search-btn" class="btn btn-primary btn-sm">Пошук</button>
+            @if (!string.IsNullOrWhiteSpace(search))
+            {
+                <a asp-action="Index" id="venue-search-reset" class="btn btn-secondary btn-sm">Скинути</a>
+            }
+        </form>
+
+        <form asp-action="DeleteAll" method="post">
+            <button type="submit" id="btn-delete-all-venues" class="btn btn-danger btn-sm">
+                Видалити всі
+            </button>
+        </form>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="venues-table">
+            <thead>
+                <tr>
+                    <th>Назва</th>
+                    <th>Кабінет / зал</th>
+                    <th>Дошки (місткість)</th>
+                    <th>Турніри</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="empty-cell" id="venues-empty">Локацій не знайдено.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var v in Model)
+                    {
+                        <tr data-venue-id="@v.Id">
+                            <td><strong>@v.Name</strong></td>
+                            <td>@v.RoomNumber</td>
+                            <td>
+                                <span class="badge">@v.BoardsCount (до @(v.BoardsCount * 2) уч.)</span>
+                            </td>
+                            <td>@v.Tournaments.Count</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a asp-action="Edit" asp-route-id="@v.Id"
+                                       class="btn btn-outline btn-sm btn-edit-venue">Редагувати</a>
+                                    <form asp-action="Delete" asp-route-id="@v.Id" method="post">
+                                        <button type="submit" class="btn btn-danger btn-sm btn-delete-venue">Видалити</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

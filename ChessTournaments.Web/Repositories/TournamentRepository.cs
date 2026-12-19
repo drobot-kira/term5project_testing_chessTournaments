@@ -16,6 +16,7 @@ public class TournamentRepository : ITournamentRepository
     public async Task<List<Tournament>> GetAllAsync(string? search = null)
     {
         var tournaments = await _context.Tournaments
+            .Include(t => t.Venue)
             .Include(t => t.Players)
             .Include(t => t.Matches)
             .OrderBy(t => t.Date)
@@ -36,6 +37,7 @@ public class TournamentRepository : ITournamentRepository
     public async Task<Tournament?> GetByIdAsync(int id)
     {
         return await _context.Tournaments
+            .Include(t => t.Venue)
             .Include(t => t.Players)
             .Include(t => t.Matches)
             .FirstOrDefaultAsync(t => t.Id == id);
@@ -68,6 +70,14 @@ public class TournamentRepository : ITournamentRepository
 
         _context.Tournaments.Remove(tournament);
         await _context.SaveChangesAsync();
+    }
+
+    public async Task<bool> ExistsAtVenueOnDateAsync(int venueId, DateOnly date, int? excludeTournamentId = null)
+    {
+        return await _context.Tournaments.AnyAsync(t =>
+            t.VenueId == venueId &&
+            t.Date == date &&
+            (!excludeTournamentId.HasValue || t.Id != excludeTournamentId.Value));
     }
 
     public async Task DeleteAllAsync()

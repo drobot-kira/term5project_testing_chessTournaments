@@ -9,5 +9,6 @@ public interface ITournamentRepository
     Task<Tournament> AddAsync(Tournament tournament);
     Task UpdateAsync(Tournament tournament);
     Task DeleteAsync(Tournament tournament);
+    Task<bool> ExistsAtVenueOnDateAsync(int venueId, DateOnly date, int? excludeTournamentId = null);
     Task DeleteAllAsync();
 }

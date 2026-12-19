@@ -12,11 +12,13 @@ public class TournamentServiceTests
 {
     private readonly Mock<ITournamentRepository> _tournamentRepoMock;
     private readonly Mock<IPlayerRepository> _playerRepoMock;
+    private readonly Mock<IVenueRepository> _venueRepoMock;
 
     public TournamentServiceTests()
     {
         _tournamentRepoMock = new Mock<ITournamentRepository>();
         _playerRepoMock = new Mock<IPlayerRepository>();
+        _venueRepoMock = new Mock<IVenueRepository>();
     }
 
     private TournamentService CreateService(bool allowBulkDelete = false, int maxItems = 50)
@@ -29,13 +31,16 @@ public class TournamentServiceTests
             MaxItemsPerRequest = maxItems
         });
 
-        return new TournamentService(_tournamentRepoMock.Object, _playerRepoMock.Object, settings);
+        return new TournamentService(
+            _tournamentRepoMock.Object,
+            _playerRepoMock.Object,
+            _venueRepoMock.Object,
+            settings);
     }
 
     [Fact]
     public async Task CreateAsync_ValidTournament_ReturnsSuccessAndTrimsFields()
     {
-        // Arrange
         var service = CreateService();
         var tournament = new Tournament
         {
@@ -54,10 +59,8 @@ public class TournamentServiceTests
                 return t;
             });
 
-        // Act
         var result = await service.CreateAsync(tournament);
 
-        // Assert
         Assert.True(result.IsSuccess);
         Assert.Null(result.ErrorMessage);
         Assert.NotNull(result.Data);
@@ -73,7 +76,6 @@ public class TournamentServiceTests
     [InlineData(64, 15)]
     public async Task CreateAsync_ExactBoundaryLimits_ReturnsSuccess(int maxPlayers, int maxRounds)
     {
-        // Arrange
         var service = CreateService();
         var tournament = new Tournament
         {
@@ -87,10 +89,8 @@ public class TournamentServiceTests
             .Setup(r => r.AddAsync(It.IsAny<Tournament>()))
             .ReturnsAsync((Tournament t) => t);
 
-        // Act
         var result = await service.CreateAsync(tournament);
 
-        // Assert
         Assert.True(result.IsSuccess);
         Assert.NotNull(result.Data);
         _tournamentRepoMock.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Once);
@@ -103,7 +103,6 @@ public class TournamentServiceTests
     [InlineData(8, 16)]
     public async Task CreateAsync_OutOfRangeLimits_ReturnsFailureWithoutSaving(int maxPlayers, int maxRounds)
     {
-        // Arrange
         var service = CreateService();
         var tournament = new Tournament
         {
@@ -113,10 +112,8 @@ public class TournamentServiceTests
             MaxRounds = maxRounds
         };
 
-        // Act
         var result = await service.CreateAsync(tournament);
 
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Null(result.Data);
         Assert.NotNull(result.ErrorMessage);
@@ -126,7 +123,6 @@ public class TournamentServiceTests
     [Fact]
     public async Task CreateAsync_PastDate_ReturnsFailure()
     {
-        // Arrange
         var service = CreateService();
         var tournament = new Tournament
         {
@@ -136,19 +132,99 @@ public class TournamentServiceTests
             MaxRounds = 3
         };
 
-        // Act
         var result = await service.CreateAsync(tournament);
 
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Contains("минулому", result.ErrorMessage!);
         _tournamentRepoMock.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
     }
 
     [Fact]
+    public async Task CreateAsync_VenueExactMaxCapacity_ReturnsSuccess()
+    {
+        var service = CreateService();
+        var date = DateOnly.FromDateTime(DateTime.Today.AddDays(5));
+        _venueRepoMock
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(new Venue { Id = 1, Name = "Актова зала", RoomNumber = "204", BoardsCount = 4 });
+        _tournamentRepoMock
+            .Setup(r => r.ExistsAtVenueOnDateAsync(1, date, null))
+            .ReturnsAsync(false);
+        _tournamentRepoMock
+            .Setup(r => r.AddAsync(It.IsAny<Tournament>()))
+            .ReturnsAsync((Tournament t) => t);
+
+        var tournament = new Tournament
+        {
+            Name = "Турнір на межі місткості",
+            Date = date,
+            MaxPlayers = 8,
+            MaxRounds = 5,
+            VenueId = 1
+        };
+
+        var result = await service.CreateAsync(tournament);
+
+        Assert.True(result.IsSuccess);
+        _tournamentRepoMock.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_VenueCapacityExceeded_ReturnsFailure()
+    {
+        var service = CreateService();
+        var date = DateOnly.FromDateTime(DateTime.Today.AddDays(5));
+        _venueRepoMock
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(new Venue { Id = 1, Name = "Малий зал", RoomNumber = "105", BoardsCount = 3 });
+
+        var tournament = new Tournament
+        {
+            Name = "Занадто великий турнір",
+            Date = date,
+            MaxPlayers = 8,
+            MaxRounds = 5,
+            VenueId = 1
+        };
+
+        var result = await service.CreateAsync(tournament);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("вміщує максимум 6", result.ErrorMessage!);
+        _tournamentRepoMock.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_VenueAlreadyBookedOnSameDate_ReturnsFailure()
+    {
+        var service = CreateService();
+        var date = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+        _venueRepoMock
+            .Setup(r => r.GetByIdAsync(1))
+            .ReturnsAsync(new Venue { Id = 1, Name = "Актова зала", RoomNumber = "204", BoardsCount = 10 });
+        _tournamentRepoMock
+            .Setup(r => r.ExistsAtVenueOnDateAsync(1, date, null))
+            .ReturnsAsync(true);
+
+        var tournament = new Tournament
+        {
+            Name = "Конфліктний турнір",
+            Date = date,
+            MaxPlayers = 8,
+            MaxRounds = 5,
+            VenueId = 1
+        };
+
+        var result = await service.CreateAsync(tournament);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("вже зайнята", result.ErrorMessage!);
+        _tournamentRepoMock.Verify(r => r.AddAsync(It.IsAny<Tournament>()), Times.Never);
+    }
+
+    [Fact]
     public async Task UpdateAsync_MaxPlayersLessThanRegistered_ReturnsFailure()
     {
-        // Arrange
         var service = CreateService();
         var existing = new Tournament
         {
@@ -171,10 +247,8 @@ public class TournamentServiceTests
             MaxRounds = 5
         };
 
-        // Act
         var result = await service.UpdateAsync(updated);
 
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Contains("зареєстровано 5", result.ErrorMessage!);
         _tournamentRepoMock.Verify(r => r.UpdateAsync(It.IsAny<Tournament>()), Times.Never);
@@ -183,7 +257,6 @@ public class TournamentServiceTests
     [Fact]
     public async Task UpdateAsync_MaxPlayersEqualToRegistered_ReturnsSuccess()
     {
-        // Arrange
         var service = CreateService();
         var existing = new Tournament
         {
@@ -206,10 +279,8 @@ public class TournamentServiceTests
             MaxRounds = 5
         };
 
-        // Act
         var result = await service.UpdateAsync(updated);
 
-        // Assert
         Assert.True(result.IsSuccess);
         _tournamentRepoMock.Verify(
             r => r.UpdateAsync(It.Is<Tournament>(t => t.MaxPlayers == 5)),
@@ -220,7 +291,6 @@ public class TournamentServiceTests
     [Fact]
     public async Task GetPlayersFilteredByClassAsync_GradeOnlyFilter_ReturnsMatchingStudents()
     {
-        // Arrange
         var service = CreateService();
         var players = new List<Player>
         {
@@ -230,10 +300,8 @@ public class TournamentServiceTests
         };
         _playerRepoMock.Setup(r => r.GetByTournamentIdAsync(1)).ReturnsAsync(players);
 
-        // Act
         var filtered = await service.GetPlayersFilteredByClassAsync(1, "7");
 
-        // Assert
         Assert.NotEmpty(filtered);
         Assert.Equal(2, filtered.Count);
         Assert.Contains(filtered, p => p.SchoolClass == "7-А");
@@ -243,7 +311,6 @@ public class TournamentServiceTests
     [Fact]
     public async Task GetPlayersFilteredByClassAsync_NoMatchingClass_ReturnsEmptyList()
     {
-        // Arrange
         var service = CreateService();
         var players = new List<Player>
         {
@@ -251,20 +318,16 @@ public class TournamentServiceTests
         };
         _playerRepoMock.Setup(r => r.GetByTournamentIdAsync(1)).ReturnsAsync(players);
 
-        // Act
         var filtered = await service.GetPlayersFilteredByClassAsync(1, "11-В");
 
-        // Assert
         Assert.Empty(filtered);
     }
 
     [Fact]
     public async Task DeleteAllAsync_WhenBulkDeleteDisabled_ThrowsInvalidOperationException()
     {
-        // Arrange
         var service = CreateService(allowBulkDelete: false);
 
-        // Act & Assert
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.DeleteAllAsync());
         Assert.Contains("вимкнено", ex.Message);
         _tournamentRepoMock.Verify(r => r.DeleteAllAsync(), Times.Never);
@@ -273,13 +336,10 @@ public class TournamentServiceTests
     [Fact]
     public async Task DeleteAllAsync_WhenBulkDeleteEnabled_CallsRepositoryDeleteAll()
     {
-        // Arrange
         var service = CreateService(allowBulkDelete: true);
 
-        // Act
         await service.DeleteAllAsync();
 
-        // Assert
         _tournamentRepoMock.Verify(r => r.DeleteAllAsync(), Times.AtLeastOnce);
     }
 }

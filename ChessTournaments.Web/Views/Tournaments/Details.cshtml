@@ -38,6 +38,10 @@
         <div class="stat-value" id="stat-arbiter">@(string.IsNullOrWhiteSpace(Model.Tournament.ChiefArbiter) ? "—" : Model.Tournament.ChiefArbiter)</div>
     </div>
     <div class="stat-box">
+        <div class="stat-label">Локація</div>
+        <div class="stat-value" id="stat-venue">@(Model.Tournament.Venue != null ? $"{Model.Tournament.Venue.Name} (каб. {Model.Tournament.Venue.RoomNumber})" : "—")</div>
+    </div>
+    <div class="stat-box">
         <div class="stat-label">Учасники</div>
         <div class="stat-value" id="stat-players">@Model.TotalPlayersCount / @Model.Tournament.MaxPlayers</div>
     </div>

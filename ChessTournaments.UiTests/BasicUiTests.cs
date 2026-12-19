@@ -164,4 +164,52 @@ public class BasicUiTests : UiTestBase
         Assert.Contains("вимкнено в конфігурації", errorText);
         Assert.Contains(tournamentName, WaitVisible(By.Id("tournaments-table")).Text);
     }
+
+    [Fact]
+    public void CreateEditAndDeleteVenue_ValidatesBoardsLimitAndUpdatesTable()
+    {
+        var originalName = $"Шаховий клас {UniqueSuffix()}";
+        var updatedName = $"Актова зала {UniqueSuffix()}";
+
+        GoTo("/Venues");
+        ClickAndWaitForReload(By.Id("btn-create-venue"));
+        WaitUrlContains("/Venues/Create");
+
+        SetInput(By.Id("Name"), originalName);
+        SetInput(By.Id("RoomNumber"), "105");
+        SetInput(By.Id("BoardsCount"), "0");
+        ClickAndWaitForReload(By.Id("btn-save-venue"));
+
+        Assert.Contains("від 1 до 32", WaitVisible(By.Id("alert-error")).Text);
+
+        SetInput(By.Id("BoardsCount"), "6");
+        ClickAndWaitForReload(By.Id("btn-save-venue"));
+
+        Assert.Contains(originalName, WaitVisible(By.Id("alert-success")).Text);
+        var tableText = WaitVisible(By.Id("venues-table")).Text;
+        Assert.Contains(originalName, tableText);
+        Assert.Contains("6 (до 12 уч.)", tableText);
+
+        var row = Driver.FindElements(By.CssSelector("#venues-table tbody tr"))
+            .Single(r => r.Text.Contains(originalName));
+        ClickAndWaitForReload(row.FindElement(By.CssSelector(".btn-edit-venue")));
+        WaitUrlContains("/Venues/Edit/");
+
+        SetInput(By.Id("Name"), updatedName);
+        SetInput(By.Id("RoomNumber"), "301-Б");
+        SetInput(By.Id("BoardsCount"), "10");
+        ClickAndWaitForReload(By.Id("btn-save-venue"));
+
+        Assert.Contains("оновлено", WaitVisible(By.Id("alert-success")).Text);
+        var updatedTableText = WaitVisible(By.Id("venues-table")).Text;
+        Assert.Contains(updatedName, updatedTableText);
+        Assert.Contains("10 (до 20 уч.)", updatedTableText);
+
+        var updatedRow = Driver.FindElements(By.CssSelector("#venues-table tbody tr"))
+            .Single(r => r.Text.Contains(updatedName));
+        ClickAndWaitForReload(updatedRow.FindElement(By.CssSelector(".btn-delete-venue")));
+
+        Assert.Contains("видалено", WaitVisible(By.Id("alert-success")).Text);
+        Assert.DoesNotContain(updatedName, WaitVisible(By.Id("venues-table")).Text);
+    }
 }

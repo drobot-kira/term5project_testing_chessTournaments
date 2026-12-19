@@ -29,6 +29,25 @@
             <input type="text" id="ChiefArbiter" name="ChiefArbiter" value="@Model.ChiefArbiter" />
         </div>
 
+        <div class="form-group">
+            <label for="VenueId">Локація (шаховий зал)</label>
+            <select id="VenueId" name="VenueId">
+                <option value="">-- Без локації --</option>
+                @foreach (var item in Model.Venues)
+                {
+                    if (item.Value == Model.VenueId?.ToString())
+                    {
+                        <option value="@item.Value" selected>@item.Text</option>
+                    }
+                    else
+                    {
+                        <option value="@item.Value">@item.Text</option>
+                    }
+                }
+            </select>
+            <div class="form-hint">Необов'язково. Місткість локації має вміщувати ліміт учасників</div>
+        </div>
+
         <div class="form-row">
             <div class="form-group">
                 <label for="MaxPlayers">Макс. учасників</label>
